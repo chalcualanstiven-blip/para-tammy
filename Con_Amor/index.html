@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para Tammy ❤️</title>
+    <style>
+        :root {
+            --fondo: #f5f5dc;
+            --papel: #fffcf5;
+            --rojo: #b71c1c;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--fondo);
+            font-family: 'Georgia', serif;
+            color: #3e2723;
+            overflow-x: hidden;
+        }
+
+        #pantalla-inicio {
+            height: 100vh; width: 100%;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            background-color: var(--fondo);
+            position: fixed; z-index: 1000;
+        }
+
+        #corazon-trigger {
+            width: 70px; height: 70px; background: #ff0000;
+            position: relative; transform: rotate(-45deg); cursor: pointer;
+            transition: 0.8s;
+        }
+        #corazon-trigger::before, #corazon-trigger::after {
+            content: ""; width: 70px; height: 70px; background: #ff0000;
+            border-radius: 50%; position: absolute;
+        }
+        #corazon-trigger::before { top: -35px; left: 0; }
+        #corazon-trigger::after { left: 35px; top: 0; }
+        .caer { transform: translateY(120vh) scale(0); opacity: 0; }
+
+        main { display: none; padding: 20px; text-align: center; position: relative; z-index: 10; }
+
+        .carta {
+            max-width: 500px; margin: 40px auto;
+            background: var(--papel); padding: 40px;
+            border-radius: 2px; box-shadow: 0 5px 25px rgba(0,0,0,0.05);
+            border: 1px solid #e2ddc7;
+            line-height: 1.8; z-index: 20; position: relative;
+        }
+
+        canvas { position: fixed; left: 0; pointer-events: none; width: 100%; }
+        #canvas-petalos { top: 0; height: 100vh; z-index: 30; }
+        #canvas-jardin { bottom: 0; height: 65vh; z-index: 5; }
+
+        #contador { font-size: 1.5rem; color: var(--rojo); font-weight: bold; margin: 10px 0 20px 0; }
+        
+        button {
+            padding: 12px 30px; background: var(--rojo); color: white;
+            border: none; border-radius: 25px; cursor: pointer;
+            font-size: 1rem; transition: 0.3s; margin-bottom: 30px;
+        }
+
+        .galeria { 
+            display: none; 
+            grid-template-columns: repeat(4, 1fr); 
+            gap: 15px; max-width: 900px; margin: 0 auto 40px auto; 
+        }
+        .galeria img { width: 100%; height: 160px; object-fit: cover; border-radius: 8px; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+        @media (max-width: 768px) {
+            .galeria { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="musica" loop>
+        <source src="musica.mp3" type="audio/mpeg">
+    </audio>
+
+    <section id="pantalla-inicio">
+        <div id="corazon-trigger" onclick="iniciar()"></div>
+        <p style="margin-top: 50px; color: #b71c1c; font-weight: bold; animation: pulse 1.5s infinite;">TOCA EL CORAZÓN</p>
+    </section>
+
+    <canvas id="canvas-petalos"></canvas>
+    <canvas id="canvas-jardin"></canvas>
+
+    <main id="contenido">
+        <h2 style="color: var(--rojo); margin-top: 20px; font-size: 2rem;">Te amo mucho Tammy</h2>
+        <p style="font-style: italic; margin-bottom: 10px;">Att. Brando :3</p>
+
+        <div class="carta">
+            <p>Eres mi única certeza</p>
+            <p>en un mundo lleno de dudas.</p>
+            <p>Nuestra forma de amarnos es la más sabia,</p>
+            <p>porque sabemos que los defectos,</p>
+            <p>errores e inseguridades necesitan comprensión y paciencia.</p>
+            <p>Merecemos un gran amor solo por ser humanos,</p>
+            <p>aunque no seamos perfectos.</p>
+        </div>
+
+        <p>Nuestro tiempo juntos:</p>
+        <div id="contador"></div>
+
+        <button onclick="mostrarGaleria()">Nuestros Momentos</button>
+        
+        <div class="galeria" id="galeria">
+            <img src="foto1.jpg"> <img src="foto2.jpg"> <img src="foto3.jpg"> <img src="foto4.jpg">
+            <img src="foto5.jpg"> <img src="foto6.jpg"> <img src="foto7.jpg"> <img src="foto8.jpg">
+        </div>
+
+        <div style="margin-top: 20px; padding-bottom: 100px;">
+            <h3 style="margin-bottom: 15px;">Para ti</h3>
+            <video id="miVideo" width="90%" style="max-width: 450px; border-radius: 15px; box-shadow: 0 10px 20px rgba(0,0,0,0.1);" controls>
+                <source src="video.mp4" type="video/mp4">
+            </video>
+        </div>
+    </main>
+
+    <script>
+        const canvasJ = document.getElementById('canvas-jardin');
+        const ctxJ = canvasJ.getContext('2d');
+        const canvasP = document.getElementById('canvas-petalos');
+        const ctxP = canvasP.getContext('2d');
+        const musica = document.getElementById('musica');
+        const video = document.getElementById('miVideo');
+
+        let tulipanes = [], petalos = [], inclinacion = 0;
+
+        // Control de audio Inteligente
+        video.addEventListener('play', () => {
+            musica.pause();
+        });
+
+        video.addEventListener('pause', () => {
+            musica.play();
+        });
+
+        video.addEventListener('ended', () => {
+            musica.play();
+        });
+
+        function iniciar() {
+            document.getElementById('corazon-trigger').classList.add('caer');
+            musica.play().catch(e => console.log("Audio play blocked"));
+            
+            setTimeout(() => {
+                document.getElementById('pantalla-inicio').style.display = 'none';
+                document.getElementById('contenido').style.display = 'block';
+                resize();
+                crearElementos();
+                animar();
+            }, 800);
+        }
+
+        function resize() {
+            canvasJ.width = window.innerWidth;
+            canvasJ.height = window.innerHeight * 0.65;
+            canvasP.width = window.innerWidth;
+            canvasP.height = window.innerHeight;
+        }
+
+        class Tulipan {
+            constructor(x) {
+                this.x = x;
+                this.y = canvasJ.height;
+                let distCentro = Math.abs(x - canvasJ.width/2) / (canvasJ.width/2);
+                this.targetH = 110 + (distCentro * 190) + (Math.random() * 50);
+                this.h = 0;
+                const colors = ['#b71c1c', '#d32f2f', '#ad1457', '#e91e63', '#f06292'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.off = Math.random() * 100;
+            }
+
+            draw() {
+                if (this.h < this.targetH) this.h += 2;
+                let time = Date.now() * 0.002;
+                let sway = Math.sin(time + this.off) * 12 + inclinacion;
+                
+                ctxJ.save();
+                ctxJ.translate(this.x, this.y);
+                
+                ctxJ.beginPath();
+                ctxJ.lineWidth = 3.5;
+                ctxJ.strokeStyle = '#2d4d2a';
+                ctxJ.moveTo(0,0);
+                ctxJ.quadraticCurveTo(sway, -this.h/2, sway, -this.h);
+                ctxJ.stroke();
+
+                this.drawLeaf(sway/3.5, -this.h * 0.2, true, sway);
+                this.drawLeaf(sway/2.5, -this.h * 0.4, false, sway);
+                this.drawLeaf(sway/1.8, -this.h * 0.6, true, sway);
+
+                ctxJ.translate(sway, -this.h);
+                ctxJ.fillStyle = this.color;
+                
+                ctxJ.beginPath();
+                ctxJ.moveTo(0, 0);
+                ctxJ.bezierCurveTo(-20, -5, -20, -42, 0, -48);
+                ctxJ.bezierCurveTo(20, -42, 20, -5, 0, 0);
+                ctxJ.fill();
+
+                ctxJ.globalAlpha = 0.7;
+                ctxJ.beginPath(); 
+                ctxJ.moveTo(-4, 0); ctxJ.bezierCurveTo(-26, -5, -22, -38, -4, -42); ctxJ.fill();
+                ctxJ.beginPath(); 
+                ctxJ.moveTo(4, 0); ctxJ.bezierCurveTo(26, -5, 22, -38, 4, -42); ctxJ.fill();
+                ctxJ.globalAlpha = 1.0;
+
+                ctxJ.restore();
+            }
+
+            drawLeaf(x, y, left, sway) {
+                ctxJ.save();
+                ctxJ.translate(x, y);
+                ctxJ.rotate(left ? -0.6 + (sway*0.01) : 0.6 + (sway*0.01));
+                ctxJ.fillStyle = '#4d6d4a';
+                ctxJ.beginPath();
+                ctxJ.moveTo(0, 0);
+                ctxJ.quadraticCurveTo(left ? -25 : 25, -20, 0, -55);
+                ctxJ.quadraticCurveTo(left ? 10 : -10, -20, 0, 0);
+                ctxJ.fill();
+                ctxJ.restore();
+            }
+        }
+
+        class Petalo {
+            constructor() { this.reset(); }
+            reset() {
+                this.x = Math.random() * canvasP.width;
+                this.y = -20;
+                this.size = 5 + Math.random()*7;
+                this.vy = 0.8 + Math.random()*1.2;
+                this.vx = Math.random()*1 - 0.5;
+                this.r = Math.random() * Math.PI;
+                this.c = Math.random() > 0.5 ? '#f8bbd0' : '#ffc1e3';
+            }
+            update() {
+                this.y += this.vy;
+                this.x += this.vx + (inclinacion * 0.05);
+                this.r += 0.01;
+                if (this.y > canvasP.height) this.reset();
+            }
+            draw() {
+                ctxP.save();
+                ctxP.translate(this.x, this.y);
+                ctxP.rotate(this.r);
+                ctxP.fillStyle = this.c;
+                ctxP.beginPath();
+                ctxP.ellipse(0, 0, this.size, this.size/2, 0, 0, Math.PI*2);
+                ctxP.fill();
+                ctxP.restore();
+            }
+        }
+
+        function crearElementos() {
+            tulipanes = []; petalos = [];
+            const cant = Math.floor(window.innerWidth / 28);
+            for(let i=0; i < cant; i++) {
+                tulipanes.push(new Tulipan((canvasJ.width / cant) * i + Math.random()*15));
+            }
+            for(let i=0; i<50; i++) petalos.push(new Petalo());
+        }
+
+        function animar() {
+            ctxJ.clearRect(0,0,canvasJ.width, canvasJ.height);
+            ctxP.clearRect(0,0,canvasP.width, canvasP.height);
+            tulipanes.forEach(t => t.draw());
+            petalos.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animar);
+        }
+
+        function mostrarGaleria() {
+            document.getElementById('galeria').style.display = 'grid';
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+
+        window.addEventListener('deviceorientation', (e) => {
+            if(e.gamma) inclinacion = e.gamma * 0.4;
+        });
+
+        function actualizarReloj() {
+            const diff = new Date() - new Date('2023-07-09T00:00:00');
+            const d = Math.floor(diff / 86400000);
+            const h = Math.floor((diff % 86400000) / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+            document.getElementById('contador').innerText = `${d} días, ${h}h ${m}m ${s}s`;
+        }
+        setInterval(actualizarReloj, 1000);
+        window.addEventListener('resize', () => { resize(); crearElementos(); });
+    </script>
+</body>
+</html>
